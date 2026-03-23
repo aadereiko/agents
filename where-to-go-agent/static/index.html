@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Where to Go for Fun</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: #0f172a;
+      color: #e2e8f0;
+      min-height: 100vh;
+    }
+    .container { max-width: 720px; margin: 0 auto; padding: 2rem 1rem; }
+
+    h1 {
+      text-align: center;
+      font-size: 1.8rem;
+      margin-bottom: 0.25rem;
+      background: linear-gradient(135deg, #f97316, #eab308);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .subtitle { text-align: center; color: #94a3b8; margin-bottom: 2rem; font-size: 0.9rem; }
+
+    /* Form */
+    .form-card {
+      background: #1e293b;
+      border-radius: 12px;
+      padding: 1.5rem;
+      margin-bottom: 1.5rem;
+    }
+    .form-row { display: flex; gap: 0.75rem; margin-bottom: 0.75rem; flex-wrap: wrap; }
+    .form-group { flex: 1; min-width: 140px; }
+    .form-group label { display: block; font-size: 0.75rem; color: #94a3b8; margin-bottom: 0.25rem; text-transform: uppercase; letter-spacing: 0.05em; }
+    input, select, textarea {
+      width: 100%;
+      padding: 0.5rem 0.75rem;
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      color: #e2e8f0;
+      font-size: 0.9rem;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    input:focus, select:focus, textarea:focus { border-color: #f97316; }
+    textarea { resize: vertical; min-height: 60px; }
+
+    /* Interest chips */
+    .chips { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+    .chip {
+      padding: 0.3rem 0.7rem;
+      border-radius: 20px;
+      font-size: 0.8rem;
+      cursor: pointer;
+      border: 1px solid #334155;
+      background: #0f172a;
+      color: #94a3b8;
+      transition: all 0.2s;
+      user-select: none;
+    }
+    .chip.active { background: #f97316; color: #fff; border-color: #f97316; }
+    .chip:hover { border-color: #f97316; }
+
+    /* Button */
+    .btn {
+      display: block;
+      width: 100%;
+      padding: 0.75rem;
+      background: linear-gradient(135deg, #f97316, #ea580c);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.2s;
+    }
+    .btn:hover { opacity: 0.9; }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    /* Loading */
+    .loading { display: none; text-align: center; padding: 2rem; }
+    .loading.visible { display: block; }
+    .spinner {
+      width: 36px; height: 36px;
+      border: 3px solid #334155;
+      border-top-color: #f97316;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+      margin: 0 auto 0.75rem;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .loading p { color: #94a3b8; font-size: 0.85rem; }
+
+    /* Results */
+    .results { display: none; }
+    .results.visible { display: block; }
+
+    .summary-card {
+      background: #1e293b;
+      border-radius: 12px;
+      padding: 1.25rem;
+      margin-bottom: 1rem;
+      line-height: 1.6;
+      white-space: pre-wrap;
+      font-size: 0.9rem;
+    }
+
+    .place-card {
+      background: #1e293b;
+      border-radius: 12px;
+      padding: 1rem 1.25rem;
+      margin-bottom: 0.75rem;
+      border-left: 3px solid #f97316;
+    }
+    .place-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.25rem; }
+    .place-name { font-weight: 600; font-size: 1rem; }
+    .place-badge {
+      font-size: 0.7rem;
+      padding: 0.15rem 0.5rem;
+      border-radius: 12px;
+      background: #334155;
+      color: #94a3b8;
+      text-transform: capitalize;
+    }
+    .place-address { font-size: 0.8rem; color: #64748b; margin-bottom: 0.25rem; }
+    .place-link { font-size: 0.8rem; color: #f97316; text-decoration: none; }
+    .place-link:hover { text-decoration: underline; }
+
+    /* Error */
+    .error {
+      display: none;
+      background: #451a1a;
+      border: 1px solid #dc2626;
+      border-radius: 8px;
+      padding: 1rem;
+      color: #fca5a5;
+      margin-bottom: 1rem;
+    }
+    .error.visible { display: block; }
+
+    .reset-btn {
+      display: block;
+      margin: 1rem auto 0;
+      padding: 0.5rem 1.5rem;
+      background: transparent;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      color: #94a3b8;
+      cursor: pointer;
+      font-size: 0.85rem;
+    }
+    .reset-btn:hover { border-color: #94a3b8; color: #e2e8f0; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Where to Go for Fun</h1>
+    <p class="subtitle">AI-powered local guide for any city</p>
+
+    <div id="form-section">
+      <div class="form-card">
+        <div class="form-row">
+          <div class="form-group" style="flex:2">
+            <label>City *</label>
+            <input type="text" id="city" placeholder="e.g. Warsaw, Tokyo, New York" />
+          </div>
+          <div class="form-group">
+            <label>Budget</label>
+            <select id="budget">
+              <option value="">Any</option>
+              <option value="low">Low</option>
+              <option value="medium">Medium</option>
+              <option value="high">High</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label>Group size</label>
+            <input type="number" id="group_size" placeholder="e.g. 4" min="1" max="50" />
+          </div>
+          <div class="form-group">
+            <label>Time of day</label>
+            <select id="time_of_day">
+              <option value="">Any</option>
+              <option value="morning">Morning</option>
+              <option value="afternoon">Afternoon</option>
+              <option value="evening">Evening</option>
+              <option value="night">Night</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group" style="margin-bottom: 0.75rem;">
+          <label>Interests</label>
+          <div class="chips" id="interests">
+            <span class="chip" data-value="food">Food</span>
+            <span class="chip" data-value="nightlife">Nightlife</span>
+            <span class="chip" data-value="culture">Culture</span>
+            <span class="chip" data-value="outdoor">Outdoor</span>
+            <span class="chip" data-value="shopping">Shopping</span>
+            <span class="chip" data-value="music">Live Music</span>
+            <span class="chip" data-value="sports">Sports</span>
+            <span class="chip" data-value="art">Art</span>
+          </div>
+        </div>
+
+        <div class="form-group" style="margin-bottom: 0.75rem;">
+          <label>Dietary restrictions</label>
+          <input type="text" id="dietary" placeholder="e.g. vegetarian, gluten-free" />
+        </div>
+
+        <div class="form-group" style="margin-bottom: 1rem;">
+          <label>Anything else?</label>
+          <textarea id="context" placeholder="e.g. It's a birthday, we love jazz, first time in the city..."></textarea>
+        </div>
+
+        <button class="btn" id="submit-btn" onclick="submit()">Find me something fun!</button>
+      </div>
+    </div>
+
+    <div class="loading" id="loading">
+      <div class="spinner"></div>
+      <p>Searching for the best spots... this may take a moment.</p>
+    </div>
+
+    <div class="error" id="error"></div>
+
+    <div class="results" id="results">
+      <div class="summary-card" id="summary"></div>
+      <div id="places"></div>
+      <button class="reset-btn" onclick="reset()">Search again</button>
+    </div>
+  </div>
+
+  <script>
+    // Chip toggle
+    document.querySelectorAll('.chip').forEach(chip => {
+      chip.addEventListener('click', () => chip.classList.toggle('active'));
+    });
+
+    function getSelectedInterests() {
+      return [...document.querySelectorAll('.chip.active')].map(c => c.dataset.value);
+    }
+
+    function show(id) { document.getElementById(id).classList.add('visible'); }
+    function hide(id) { document.getElementById(id).classList.remove('visible'); }
+
+    async function submit() {
+      const city = document.getElementById('city').value.trim();
+      if (!city) { document.getElementById('city').focus(); return; }
+
+      const budget = document.getElementById('budget').value || null;
+      const groupSize = document.getElementById('group_size').value ? parseInt(document.getElementById('group_size').value) : null;
+      const timeOfDay = document.getElementById('time_of_day').value || null;
+      const interests = getSelectedInterests();
+      const dietary = document.getElementById('dietary').value.trim();
+      const context = document.getElementById('context').value.trim();
+
+      const body = {
+        city,
+        preferences: {
+          budget,
+          group_size: groupSize,
+          time_of_day: timeOfDay,
+          interests: interests.length ? interests : null,
+          dietary_restrictions: dietary ? dietary.split(',').map(s => s.trim()) : null,
+        },
+        additional_context: context || null,
+      };
+
+      document.getElementById('submit-btn').disabled = true;
+      hide('error');
+      hide('results');
+      show('loading');
+
+      try {
+        const resp = await fetch('/recommend', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body),
+        });
+
+        if (!resp.ok) {
+          const err = await resp.json().catch(() => ({ detail: resp.statusText }));
+          throw new Error(err.detail || 'Request failed');
+        }
+
+        const data = await resp.json();
+        renderResults(data);
+      } catch (e) {
+        document.getElementById('error').textContent = e.message;
+        show('error');
+      } finally {
+        hide('loading');
+        document.getElementById('submit-btn').disabled = false;
+      }
+    }
+
+    function renderResults(data) {
+      document.getElementById('summary').textContent = data.summary;
+
+      const placesEl = document.getElementById('places');
+      placesEl.innerHTML = '';
+
+      if (data.recommendations && data.recommendations.length) {
+        data.recommendations.forEach(p => {
+          const card = document.createElement('div');
+          card.className = 'place-card';
+          card.innerHTML = `
+            <div class="place-header">
+              <span class="place-name">${esc(p.name)}</span>
+              <span class="place-badge">${esc(p.category)}</span>
+            </div>
+            ${p.address ? `<div class="place-address">${esc(p.address)}</div>` : ''}
+            ${p.details_url ? `<a class="place-link" href="${esc(p.details_url)}" target="_blank" rel="noopener">Visit website</a>` : ''}
+          `;
+          placesEl.appendChild(card);
+        });
+      }
+
+      show('results');
+    }
+
+    function esc(str) {
+      const el = document.createElement('span');
+      el.textContent = str || '';
+      return el.innerHTML;
+    }
+
+    function reset() {
+      hide('results');
+      hide('error');
+      document.getElementById('city').value = '';
+      document.getElementById('budget').value = '';
+      document.getElementById('group_size').value = '';
+      document.getElementById('time_of_day').value = '';
+      document.getElementById('dietary').value = '';
+      document.getElementById('context').value = '';
+      document.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+      document.getElementById('city').focus();
+    }
+
+    // Submit on Enter in city field
+    document.getElementById('city').addEventListener('keydown', e => {
+      if (e.key === 'Enter') submit();
+    });
+  </script>
+</body>
+</html>
